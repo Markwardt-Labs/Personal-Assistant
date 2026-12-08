@@ -41,7 +41,7 @@ The server reads and changes your mail and calendar through the Gmail and Google
 
 Only the sessions that need them are given the two connectors: the assistant of the chat, the mail digest, the calendar read and the reading of a single message. The sessions that search the web (events, news) and the one that keeps the preference files have no access to your mail or calendar. The connectors can send mail and change events without asking, since the assistant is meant to act on its own.
 
-Reading takes a while because the AI does it: the first mail digest takes a few minutes, the calendar a few minutes more, and opening a message takes about ten seconds the first time. The calendar is read once a day, on Refresh now in Settings, and again after the chat changed it.
+Reading takes a while because the AI does it: the first mail digest takes a few minutes (seven short reads, then the sorting), the calendar a few minutes more, and opening a message takes about ten seconds the first time. The calendar is read once a day, on Refresh now in Settings, and again after the chat changed it.
 
 Things to try in the chat tab:
 

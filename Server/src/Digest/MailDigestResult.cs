@@ -1,7 +1,7 @@
 namespace Markwardt.PersonalAssistant.Server;
 
 /// <summary>
-/// What the AI answers when it makes the digest: the topics, or why it could not read the mail.
+/// What the AI answers when it groups the mail: the topics.
 /// </summary>
 internal sealed record MailDigestResult
 {
@@ -9,9 +9,4 @@ internal sealed record MailDigestResult
     /// Gets the topics, which together hold every message once.
     /// </summary>
     public required IReadOnlyList<MailTopicDraft> Topics { get; init; }
-
-    /// <summary>
-    /// Gets one sentence that says what is wrong when the Gmail tools are missing or fail, or <see langword="null" /> when the mail was read.
-    /// </summary>
-    public string? Problem { get; init; }
 }

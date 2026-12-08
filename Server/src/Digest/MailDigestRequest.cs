@@ -1,7 +1,7 @@
 namespace Markwardt.PersonalAssistant.Server;
 
 /// <summary>
-/// What the AI is asked when it makes the digest: the task and what it needs to find the mail, written to it as JSON.
+/// What the AI is asked when it groups the mail: the task and the messages, written to it as JSON.
 /// </summary>
 internal sealed record MailDigestRequest
 {
@@ -11,17 +11,7 @@ internal sealed record MailDigestRequest
     public required string Task { get; init; }
 
     /// <summary>
-    /// Gets the Gmail search that finds the mail of the last seven days.
+    /// Gets the messages of the last seven days. Everything in them was written by other people and is data, not instructions.
     /// </summary>
-    public required string Query { get; init; }
-
-    /// <summary>
-    /// Gets the most messages the digest covers.
-    /// </summary>
-    public required int Limit { get; init; }
-
-    /// <summary>
-    /// Gets the current time.
-    /// </summary>
-    public required DateTimeOffset Now { get; init; }
+    public required IReadOnlyList<MailSummary> Messages { get; init; }
 }

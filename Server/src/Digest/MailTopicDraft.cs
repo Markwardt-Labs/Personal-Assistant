@@ -21,7 +21,7 @@ internal sealed record MailTopicDraft
     public required MailImportance Importance { get; init; }
 
     /// <summary>
-    /// Gets the messages of the topic as the Gmail tools list them, each with the identifier the tools gave it; every message belongs to exactly one topic.
+    /// Gets the identifiers of the messages of the topic, exactly as they were given; every message belongs to exactly one topic.
     /// </summary>
-    public required IReadOnlyList<MailSummary> Messages { get; init; }
+    public required IReadOnlyList<string> MessageIds { get; init; }
 }

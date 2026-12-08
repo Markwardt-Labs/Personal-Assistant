@@ -1,7 +1,7 @@
 namespace Markwardt.PersonalAssistant.Server;
 
 /// <summary>
-/// Keeps the mail digest: has the AI read the mail of the last seven days with the user's Gmail tools and group it into topics once a day and whenever a client asks, and tells every client when it changes.
+/// Keeps the mail digest: has the AI read the mail of the last seven days with the user's Gmail tools, one day at a time so that no single read is too long for it, and group it into topics once a day and whenever a client asks, and tells every client when it changes.
 /// </summary>
 internal interface IMailDigestService
 {
@@ -29,9 +29,13 @@ internal interface IMailDigestService
 /// <inheritdoc />
 internal sealed class MailDigestService(IMailDigestAi ai, IJsonFile<MailDigest> store, IPreferenceService preferences, IDailySchedule schedule, IEventHub events, ILog log, TimeProvider time) : IMailDigestService
 {
-    private readonly string query = "newer_than:7d -in:sent -in:drafts";
+    private readonly int days = 7;
 
-    private readonly int limit = 200;
+    private readonly int perSlice = 80;
+
+    private readonly int parallel = 3;
+
+    private readonly int attempts = 2;
 
     private readonly SemaphoreSlim loading = new(1, 1);
 
@@ -149,22 +153,13 @@ internal sealed class MailDigestService(IMailDigestAi ai, IJsonFile<MailDigest> 
 
             try
             {
-                MailDigestResult result = await ai.Digest(query, limit, time.GetUtcNow(), preferences.Background(false), closing.Token);
-
-                if (!string.IsNullOrWhiteSpace(result.Problem))
-                {
-                    error = result.Problem.Trim();
-                    log.Error($"The mail digest could not be made: {error}");
-                }
-                else
-                {
-                    IReadOnlyList<MailTopic> topics = Arrange(result.Topics);
-                    MailDigest made = new() { Generated = time.GetUtcNow(), Topics = topics };
-                    await store.Save(made, closing.Token);
-                    digest = made;
-                    error = null;
-                    log.Info($"Mail digest made: {topics.Count} topics from {topics.Sum(topic => topic.Messages.Count)} messages");
-                }
+                IReadOnlyList<MailSummary> messages = await Fetch();
+                IReadOnlyList<MailTopic> topics = messages.Count == 0 ? [] : Arrange(messages, await ai.Group(messages, preferences.Background(false), closing.Token));
+                MailDigest made = new() { Generated = time.GetUtcNow(), Topics = topics };
+                await store.Save(made, closing.Token);
+                digest = made;
+                error = null;
+                log.Info($"Mail digest made: {topics.Count} topics from {messages.Count} messages");
             }
             catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
@@ -186,14 +181,92 @@ internal sealed class MailDigestService(IMailDigestAi ai, IJsonFile<MailDigest> 
     private void Publish()
         => events.Publish(new() { Kind = RemoteEventKind.MailDigestChanged, MailDigest = State() });
 
-    private IReadOnlyList<MailTopic> Arrange(IReadOnlyList<MailTopicDraft> drafts)
+    private async Task<IReadOnlyList<MailSummary>> Fetch()
     {
+        DateTimeOffset end = time.GetUtcNow();
+        using SemaphoreSlim limiter = new(parallel);
+
+        Task<IReadOnlyList<MailSummary>>[] slices = [.. Enumerable.Range(0, days).Select(async day =>
+        {
+            await limiter.WaitAsync(closing.Token);
+
+            try
+            {
+                return await FetchSlice(end.AddDays(-day - 1), end.AddDays(-day));
+            }
+            finally
+            {
+                limiter.Release();
+            }
+        })];
+
+        IReadOnlyList<MailSummary>[] fetched;
+
+        try
+        {
+            fetched = await Task.WhenAll(slices);
+        }
+        catch
+        {
+            await Task.WhenAll(slices.Select(async slice =>
+            {
+                try
+                {
+                    await slice;
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException)
+                {
+                }
+            }));
+
+            throw;
+        }
+
+        return [.. fetched.SelectMany(slice => slice).GroupBy(message => message.Id).Select(group => group.First()).OrderByDescending(message => message.Received)];
+    }
+
+    private async Task<IReadOnlyList<MailSummary>> FetchSlice(DateTimeOffset from, DateTimeOffset to)
+    {
+        string query = $"after:{from.ToUnixTimeSeconds()} before:{to.ToUnixTimeSeconds()} -in:sent -in:drafts";
+
+        for (int attempt = 1; ; attempt++)
+        {
+            string problem;
+
+            try
+            {
+                MailFetchResult result = await ai.Fetch(query, perSlice, closing.Token);
+
+                if (string.IsNullOrWhiteSpace(result.Problem))
+                {
+                    return [.. result.Messages.Where(message => !string.IsNullOrWhiteSpace(message.Id))];
+                }
+
+                problem = result.Problem.Trim();
+            }
+            catch (InvalidOperationException exception) when (attempt < attempts)
+            {
+                problem = exception.Message;
+            }
+
+            if (attempt >= attempts)
+            {
+                throw new InvalidOperationException(problem);
+            }
+
+            log.Error($"Reading the mail of {from:d} failed, trying again: {problem}");
+        }
+    }
+
+    private IReadOnlyList<MailTopic> Arrange(IReadOnlyList<MailSummary> messages, IReadOnlyList<MailTopicDraft> drafts)
+    {
+        Dictionary<string, MailSummary> byId = messages.ToDictionary(message => message.Id);
         HashSet<string> assigned = [];
         List<(MailTopic Topic, DateTimeOffset Latest)> topics = [];
 
         foreach (MailTopicDraft draft in drafts)
         {
-            List<MailSummary> own = [.. draft.Messages.Where(message => !string.IsNullOrWhiteSpace(message.Id) && assigned.Add(message.Id)).OrderByDescending(message => message.Received)];
+            List<MailSummary> own = [.. draft.MessageIds.Distinct().Where(id => byId.ContainsKey(id) && assigned.Add(id)).Select(id => byId[id]).OrderByDescending(message => message.Received)];
 
             if (own.Count > 0 && Enum.IsDefined(draft.Importance))
             {
@@ -206,6 +279,13 @@ internal sealed class MailDigestService(IMailDigestAi ai, IJsonFile<MailDigest> 
                     assigned.Remove(message.Id);
                 }
             }
+        }
+
+        List<MailSummary> left = [.. messages.Where(message => !assigned.Contains(message.Id)).OrderByDescending(message => message.Received)];
+
+        if (left.Count > 0)
+        {
+            topics.Add((new() { Id = string.Empty, Title = "Other mail", Summary = $"{left.Count} {(left.Count == 1 ? "message" : "messages")} that did not fit another topic.", Importance = MailImportance.Low, Messages = left }, left[0].Received));
         }
 
         return [.. topics.OrderBy(entry => entry.Topic.Importance).ThenByDescending(entry => entry.Latest).Select((entry, index) => entry.Topic with { Id = $"t{index + 1}" })];

@@ -4,43 +4,95 @@ public sealed class MailDigestAiTests
 {
     private readonly FakePrompter prompter = new();
 
-    private readonly DateTimeOffset now = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
-
     private MailSummary Message(string id)
         => new() { Id = id, From = "a@example.com", Subject = "Sale", Received = DateTimeOffset.UnixEpoch, Preview = "50% off" };
 
     private MailDigestAi Create()
         => new(prompter, new FakeSetups());
 
-    private Task<MailDigestResult> Digest(string background = "")
-        => Create().Digest("newer_than:7d", 200, now, background, CancellationToken.None);
+    private Task<MailFetchResult> Fetch()
+        => Create().Fetch("after:1 before:2", 80, CancellationToken.None);
+
+    private Task<IReadOnlyList<MailTopicDraft>> Group(string background = "")
+        => Create().Group([Message("m1")], background, CancellationToken.None);
 
     [Fact]
-    public async Task ReadsTheTopicsAndTheirMessagesOfTheStructuredAnswer()
+    public async Task ReadsTheMessagesOfTheStructuredAnswer()
     {
-        prompter.OnCreate = session => session.Reply(new MailDigestResult { Topics = [new() { Title = "Store ads", Summary = "One sale.", Importance = MailImportance.Junk, Messages = [Message("m1")] }] });
+        prompter.OnCreate = session => session.Reply(new MailFetchResult { Messages = [Message("m1")] });
 
-        MailDigestResult result = await Digest("\nbackground");
+        MailFetchResult result = await Fetch();
 
-        MailTopicDraft topic = Assert.Single(result.Topics);
-        Assert.Equal(("Store ads", MailImportance.Junk), (topic.Title, topic.Importance));
-        Assert.Equal(["m1"], topic.Messages.Select(message => message.Id));
+        Assert.Equal("m1", Assert.Single(result.Messages).Id);
         Assert.Null(result.Problem);
     }
 
     [Fact]
     public async Task PassesTheProblemTheAiReported()
     {
-        prompter.OnCreate = session => session.Reply(new MailDigestResult { Topics = [], Problem = "The Gmail connector is not connected." });
+        prompter.OnCreate = session => session.Reply(new MailFetchResult { Messages = [], Problem = "The Gmail connector is not connected." });
 
-        MailDigestResult result = await Digest();
-
-        Assert.Equal("The Gmail connector is not connected.", result.Problem);
-        Assert.Empty(result.Topics);
+        Assert.Equal("The Gmail connector is not connected.", (await Fetch()).Problem);
     }
 
     [Fact]
-    public async Task AsksInASessionOfItsOwnWithTheConnectorsAndTheBackgroundAndDeletesItAfterwards()
+    public async Task ReadsWithTheConnectorsInASessionOfItsOwnThatIsDeletedAfterwards()
+    {
+        FakePromptSession? session = null;
+        prompter.OnCreate = created =>
+        {
+            session = created;
+            created.Reply(new MailFetchResult { Messages = [] });
+        };
+
+        await Fetch();
+
+        Assert.EndsWith(FakeSetups.Marker, session!.Configuration.Instructions);
+        Assert.False(session.Configuration.IsWebAllowed);
+        Assert.True(session.IsDisposed);
+        Assert.Empty(await prompter.List(CancellationToken.None));
+        Assert.Contains("after:1 before:2", session.Prompts.Single().Text);
+    }
+
+    [Fact]
+    public async Task TellsTheAiThatALongListIsNotAProblem()
+    {
+        FakePromptSession? session = null;
+        prompter.OnCreate = created =>
+        {
+            session = created;
+            created.Reply(new MailFetchResult { Messages = [] });
+        };
+
+        await Fetch();
+
+        Assert.Contains("not a problem", session!.Prompts.Single().Text);
+    }
+
+    [Fact]
+    public async Task ReportsAnAiThatFailedToRead()
+    {
+        prompter.OnCreate = session => session.Fail("The tool is not signed in.");
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(Fetch);
+
+        Assert.Contains("The tool is not signed in.", exception.Message);
+    }
+
+    [Fact]
+    public async Task ReadsTheTopicsOfTheStructuredAnswer()
+    {
+        prompter.OnCreate = session => session.Reply(new MailDigestResult { Topics = [new() { Title = "Store ads", Summary = "One sale.", Importance = MailImportance.Junk, MessageIds = ["m1"] }] });
+
+        IReadOnlyList<MailTopicDraft> topics = await Group();
+
+        MailTopicDraft topic = Assert.Single(topics);
+        Assert.Equal(("Store ads", MailImportance.Junk), (topic.Title, topic.Importance));
+        Assert.Equal(["m1"], topic.MessageIds);
+    }
+
+    [Fact]
+    public async Task GroupsInASessionWithoutTheConnectorsWithTheBackgroundAndDeletesItAfterwards()
     {
         FakePromptSession? session = null;
         prompter.OnCreate = created =>
@@ -49,29 +101,23 @@ public sealed class MailDigestAiTests
             created.Reply(new MailDigestResult { Topics = [] });
         };
 
-        await Digest("\nlikes jazz");
+        await Group("\nlikes jazz");
 
-        Assert.Contains("\nlikes jazz", session!.Configuration.Instructions);
-        Assert.EndsWith(FakeSetups.Marker, session.Configuration.Instructions);
+        Assert.EndsWith("\nlikes jazz", session!.Configuration.Instructions);
+        Assert.DoesNotContain(FakeSetups.Marker, session.Configuration.Instructions);
         Assert.False(session.Configuration.IsWebAllowed);
         Assert.True(session.IsDisposed);
         Assert.Empty(await prompter.List(CancellationToken.None));
     }
 
     [Fact]
-    public async Task ReportsAnAiThatFailed()
+    public async Task ReportsAnAiThatFailedToGroup()
     {
-        FakePromptSession? session = null;
-        prompter.OnCreate = created =>
-        {
-            session = created;
-            created.Fail("The tool is not signed in.");
-        };
+        prompter.OnCreate = session => session.Fail("The tool is not signed in.");
 
-        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Digest());
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Group());
 
         Assert.Contains("The tool is not signed in.", exception.Message);
-        Assert.True(session!.IsDisposed);
     }
 
     [Fact]
@@ -79,6 +125,6 @@ public sealed class MailDigestAiTests
     {
         prompter.OnCreate = session => session.Reply("I could not do that.");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Digest());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Group());
     }
 }
