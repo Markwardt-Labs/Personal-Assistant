@@ -22,6 +22,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="10.0.13" PrivateAssets="all" />
-    <PackageReference Include="Markwardt.LiveAi" Version="2.2.1" />
+    <PackageReference Include="Markwardt.LiveAi" Version="2.2.5" />
   </ItemGroup>
 </Project>

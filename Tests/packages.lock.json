@@ -141,8 +141,8 @@
       },
       "Markwardt.LiveAi": {
         "type": "Transitive",
-        "resolved": "2.2.1",
-        "contentHash": "b6y7B5dpgqroOVjkWJEo2SLSS75cicZIB4jZRF2skg8i/C83h+1fRTQPSdqCsGI7djf5n53cvtVy5OlGCqpxKg==",
+        "resolved": "2.2.5",
+        "contentHash": "2DsuUb8spI+TjtZY+QOa1TlLvsI7siMNSINX/PF5TqW7cl1HHxiVbumN6ydxlvpMysGWmJ2CSCSiwnw5Y77uVA==",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
         }
@@ -248,7 +248,7 @@
       "Markwardt.PersonalAssistant.Server": {
         "type": "Project",
         "dependencies": {
-          "Markwardt.LiveAi": "[2.2.1, )",
+          "Markwardt.LiveAi": "[2.2.5, )",
           "Markwardt.PersonalAssistant": "[1.0.0, )"
         }
       }
