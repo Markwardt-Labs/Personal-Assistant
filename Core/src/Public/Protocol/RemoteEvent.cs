@@ -39,4 +39,9 @@ public sealed record RemoteEvent
     /// Gets the settings, for <see cref="RemoteEventKind.SettingsChanged" />.
     /// </summary>
     public ServerSettings? Settings { get; init; }
+
+    /// <summary>
+    /// Gets what is in the User folder now, for <see cref="RemoteEventKind.UserFilesChanged" />.
+    /// </summary>
+    public UserFilesState? UserFiles { get; init; }
 }

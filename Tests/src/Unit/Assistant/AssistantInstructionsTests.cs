@@ -32,6 +32,15 @@ public sealed class AssistantInstructionsTests
     }
 
     [Fact]
+    public void KeepsTheUserFolderForFilesTheUserAskedFor()
+    {
+        Assert.Contains("The User folder of your workspace holds the user's own files and nothing else", text);
+        Assert.Contains("only when the user tells you to", text);
+        Assert.Contains("Never write there on your own, and never keep your memory or notes there", text);
+        Assert.Contains("Files tab", text);
+    }
+
+    [Fact]
     public void TellsTheAssistantToLookAtEveryCalendar()
         => Assert.Contains("read every one that shows events", text);
 }

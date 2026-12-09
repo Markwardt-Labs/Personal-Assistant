@@ -128,8 +128,9 @@ internal sealed class MainViewModel : ViewModelBase
         MailViewModel mail = new(opened);
         EventsViewModel events = new(opened, launcher);
         NewsViewModel news = new(opened, launcher);
+        FilesViewModel files = new(opened);
         _ = chat.Load();
-        Show(new HomeViewModel(mail, events, news, chat, back => Settings(opened, back), update));
+        Show(new HomeViewModel(mail, events, news, files, chat, back => Settings(opened, back), update));
     }
 
     private SettingsViewModel Settings(IServerConnection opened, Action back)

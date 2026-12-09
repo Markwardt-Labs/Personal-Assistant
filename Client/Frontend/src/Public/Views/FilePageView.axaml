@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Markwardt.PersonalAssistant.Client"
+             x:Class="Markwardt.PersonalAssistant.Client.FilePageView"
+             x:CompileBindings="False">
+  <Grid RowDefinitions="Auto,*">
+    <Border Grid.Row="0" Classes="bar">
+      <Grid ColumnDefinitions="Auto,*">
+        <Button Grid.Column="0" Command="{Binding BackCommand}" Classes="icon" AutomationProperties.Name="Back">
+          <PathIcon Data="{StaticResource IconBack}" />
+        </Button>
+        <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="barTitle" Margin="4,0" />
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="1">
+      <StackPanel Margin="12,8" Spacing="8">
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Foreground="{DynamicResource Accent}" />
+        <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Classes="error" />
+        <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}" Classes="meta" TextWrapping="Wrap" />
+        <local:MarkdownView Source="{Binding Text}" IsVisible="{Binding IsMarkdown}" />
+        <SelectableTextBlock Text="{Binding Text}" IsVisible="{Binding IsPlain}" FontFamily="Menlo, Consolas, DejaVu Sans Mono, monospace" FontSize="12" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

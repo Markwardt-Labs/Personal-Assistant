@@ -121,7 +121,7 @@ internal sealed class PreferenceService(IPreferenceAi ai, IJsonFile<StoredReacti
 
     /// <inheritdoc />
     public string Background(bool canWrite)
-        => "\n\nYour workspace folder is your memory about this user. Its Preferences folder holds what they want to see in their mail, events and news and how they want things done: read README.md there and every file in the folder before you start, and follow what they say. Reactions.md lists the entries they liked and disliked, newest last."
+        => "\n\nYour workspace folder is your memory about this user, except its User folder, which holds only files the user asked for and which you never read as memory or use for your notes. Its Preferences folder holds what they want to see in their mail, events and news and how they want things done: read README.md there and every file in the folder before you start, and follow what they say. Reactions.md lists the entries they liked and disliked, newest last."
         + (canWrite
             ? " When the user tells you a lasting preference or says to remember something, write it into the right file of the Preferences folder as the README describes (create a file for a new topic, merge or split files so each stays short and organized, replace statements that no longer hold) and tell them; the mail, events and news tabs use it the next time they refresh. Never edit Reactions.md."
             : " Only read the workspace: never create, change or delete a file in it.");

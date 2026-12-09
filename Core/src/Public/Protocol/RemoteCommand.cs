@@ -79,4 +79,14 @@ public enum RemoteCommand
     /// Changes the settings of the server.
     /// </summary>
     SetSettings,
+
+    /// <summary>
+    /// Lists the files and folders in the User folder of the workspace.
+    /// </summary>
+    GetUserFiles,
+
+    /// <summary>
+    /// Reads one file of the User folder.
+    /// </summary>
+    ReadUserFile,
 }

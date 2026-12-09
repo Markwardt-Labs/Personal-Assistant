@@ -3,12 +3,7 @@ namespace Markwardt.PersonalAssistant.Tests.Integration;
 public sealed class EndToEndTests : IAsyncLifetime
 {
     public EndToEndTests()
-    {
-        TcpListener probe = new(IPAddress.Loopback, 0);
-        probe.Start();
-        port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-    }
+        => port = FreePort();
 
     private readonly TempFolder folder = new();
 
@@ -16,7 +11,7 @@ public sealed class EndToEndTests : IAsyncLifetime
 
     private readonly FakePrompter prompter = new();
 
-    private readonly int port;
+    private int port;
 
     private readonly Mock<IMailDigestService> digest = new();
 
@@ -25,6 +20,8 @@ public sealed class EndToEndTests : IAsyncLifetime
     private readonly Mock<INewsService> news = new();
 
     private readonly Mock<IMailReader> mail = new();
+
+    private readonly Mock<IUserFileService> files = new();
 
     private readonly Mock<IPreferenceService> preferences = new();
 
@@ -41,20 +38,36 @@ public sealed class EndToEndTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         prompter.OnCreate = session => session.Reply("You have a dentist visit at 3 pm.");
-        ServerConfig config = new() { Port = port, Key = "secret", DataFolder = folder.Path };
         TimeProvider time = TimeProvider.System;
         Mock<ILog> log = new();
         EventHub events = eventsHub;
         preferences.Setup(item => item.Background(true)).Returns(string.Empty);
         assistant = new(new AssistantSessions(prompter, new FakeSetups(), new JsonFile<StoredSession>(folder.Combine("session.json")), new AssistantInstructions()), new AssistantInstructions(), new FakeSetups(), preferences.Object, new ChatStore(folder.Combine("chat.jsonl"), time), events, log.Object);
-        Mock<IAppInfo> info = new();
-        info.SetupGet(item => item.Version).Returns("9.9.9");
-        ConnectionServer connection = new(new Handshake(info.Object), new IMessageChannel.Factory(), new CertificateProvider(), new RequestHandler(assistant, digest.Object, agenda.Object, news.Object, mail.Object, preferences.Object, settingsManager.Object, updater.Object, log.Object), events, log.Object);
-        TaskCompletionSource listening = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        connection.Listening += _ => listening.TrySetResult();
-        server = Task.Run(() => connection.Run(config, stopping.Token));
-        await Task.WhenAny(listening.Task, server).WaitAsync(TimeSpan.FromSeconds(20));
-        await (server.IsFaulted ? server : Task.CompletedTask);
+        ConnectionServer Create()
+        {
+            Mock<IAppInfo> info = new();
+            info.SetupGet(item => item.Version).Returns("9.9.9");
+            return new(new Handshake(info.Object), new IMessageChannel.Factory(), new CertificateProvider(), new RequestHandler(assistant, digest.Object, agenda.Object, news.Object, mail.Object, files.Object, preferences.Object, settingsManager.Object, updater.Object, log.Object), events, log.Object);
+        }
+
+        for (int attempt = 1; ; attempt++)
+        {
+            ConnectionServer connection = Create();
+            ServerConfig config = new() { Port = port, Key = "secret", DataFolder = folder.Path };
+            TaskCompletionSource listening = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            connection.Listening += _ => listening.TrySetResult();
+            server = Task.Run(() => connection.Run(config, stopping.Token));
+            await Task.WhenAny(listening.Task, server).WaitAsync(TimeSpan.FromSeconds(20));
+
+            if (server.IsFaulted && attempt < 5 && server.Exception!.GetBaseException() is IOException)
+            {
+                port = FreePort();
+                continue;
+            }
+
+            await (server.IsFaulted ? server : Task.CompletedTask);
+            return;
+        }
     }
 
     public async Task DisposeAsync()
@@ -63,6 +76,15 @@ public sealed class EndToEndTests : IAsyncLifetime
         await server;
         await assistant.Close();
         folder.Dispose();
+    }
+
+    private int FreePort()
+    {
+        TcpListener probe = new(IPAddress.Loopback, 0);
+        probe.Start();
+        int found = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        return found;
     }
 
     private Task<IServerConnection> Open(string key = "secret")
@@ -260,6 +282,25 @@ public sealed class EndToEndTests : IAsyncLifetime
 
         Assert.Equal("Austin", read.Location);
         settingsManager.Verify(item => item.Update(It.Is<ServerSettingsUpdate>(given => given.Location == "Austin"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CarriesTheFilesOfTheUserFolderAndTheirChangesToTheClient()
+    {
+        files.Setup(item => item.List(It.IsAny<CancellationToken>())).ReturnsAsync(new UserFilesState { Files = [new() { Path = "Todo.md", Name = "Todo.md", Size = 6, Modified = DateTimeOffset.UnixEpoch }] });
+        files.Setup(item => item.Read("Todo.md", It.IsAny<CancellationToken>())).ReturnsAsync(new UserFileContent { Path = "Todo.md", Text = "# Todo", IsText = true, Modified = DateTimeOffset.UnixEpoch });
+        await using IServerConnection connection = await Open();
+        TaskCompletionSource<RemoteEvent> pushed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.EventReceived += item => pushed.TrySetResult(item);
+
+        UserFilesState listed = await connection.GetUserFiles(CancellationToken.None);
+        UserFileContent content = await connection.ReadUserFile("Todo.md", CancellationToken.None);
+        eventsHub.Publish(new() { Kind = RemoteEventKind.UserFilesChanged, UserFiles = new() { Files = [] } });
+        RemoteEvent remoteEvent = await pushed.Task.WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.Equal("Todo.md", Assert.Single(listed.Files).Path);
+        Assert.Equal(("# Todo", true), (content.Text, content.IsText));
+        Assert.Empty(remoteEvent.UserFiles!.Files);
     }
 
     private async Task<ChatHistory> Wait(IServerConnection connection)

@@ -1,7 +1,7 @@
 namespace Markwardt.PersonalAssistant.Server;
 
 /// <summary>
-/// The workspace folder of the agent, inside the app data folder, which every AI session the server starts works in. The agent keeps and organizes what it knows about the user there as files.
+/// The workspace folder of the agent, inside the app data folder, which every AI session the server starts works in. The agent keeps and organizes what it knows about the user there as files, except in the User folder, which holds only the files the user told it to make and which the user can read in the app.
 /// </summary>
 internal interface IAgentWorkspace
 {
@@ -16,7 +16,12 @@ internal interface IAgentWorkspace
     string Preferences { get; }
 
     /// <summary>
-    /// Makes the folders and the readme that tells the agent how to keep its notes, when they are not there yet.
+    /// Gets the path of the User folder: the files the user directed the agent to create, change or delete, and nothing the agent keeps for itself.
+    /// </summary>
+    string User { get; }
+
+    /// <summary>
+    /// Makes the folders (the preferences and the User folder) and the readme that tells the agent how to keep its notes, when they are not there yet.
     /// </summary>
     /// <param name="cancellation">Cancels the write.</param>
     /// <returns>A task that completes once the workspace is ready.</returns>
@@ -44,9 +49,13 @@ internal sealed class AgentWorkspace(string appFolder) : IAgentWorkspace
     public string Preferences { get; } = System.IO.Path.Combine(appFolder, "Workspace", "Preferences");
 
     /// <inheritdoc />
+    public string User { get; } = System.IO.Path.Combine(appFolder, "Workspace", "User");
+
+    /// <inheritdoc />
     public async Task Prepare(CancellationToken cancellation = default)
     {
         Directory.CreateDirectory(Preferences);
+        Directory.CreateDirectory(User);
         string path = System.IO.Path.Combine(Preferences, "README.md");
 
         if (!File.Exists(path))

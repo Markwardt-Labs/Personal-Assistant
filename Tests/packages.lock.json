@@ -139,6 +139,11 @@
         "resolved": "8.3.1.3",
         "contentHash": "bx8CE8Js+XGX8PUxAHCBDEORt5aaBYtMN4Hr9QFs57Xithh6yjUyYqksizH6eRDhJkwsGI+SXWmPmMm8lZC9Pw=="
       },
+      "Markdig": {
+        "type": "Transitive",
+        "resolved": "1.5.1",
+        "contentHash": "NtHwU5t5yKr6Gnylhs8/hlR0mOAftTFQURDz2ID8bkunxps1neOzKw0dYKKlwNuwiYIGLHjJTXK91f809Ko1ww=="
+      },
       "Markwardt.LiveAi": {
         "type": "Transitive",
         "resolved": "2.2.5",
@@ -242,6 +247,7 @@
         "dependencies": {
           "Avalonia": "[12.1.1, )",
           "Avalonia.Themes.Fluent": "[12.1.1, )",
+          "Markdig": "[1.5.1, )",
           "Markwardt.PersonalAssistant": "[1.0.0, )"
         }
       },

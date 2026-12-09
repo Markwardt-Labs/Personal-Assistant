@@ -206,14 +206,13 @@ internal sealed class AssistantService(IAssistantSessions sessions, IAssistantIn
                     calendarEdited = true;
                     break;
                 case PromptStateEvent state:
-                    SetWorking(state.State != PromptSessionState.Waiting);
-
                     if (state.State == PromptSessionState.Waiting && calendarEdited)
                     {
                         calendarEdited = false;
                         CalendarEdited?.Invoke();
                     }
 
+                    SetWorking(state.State != PromptSessionState.Waiting);
                     break;
             }
         }

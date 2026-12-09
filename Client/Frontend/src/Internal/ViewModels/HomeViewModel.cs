@@ -11,26 +11,30 @@ internal sealed class HomeViewModel : ViewModelBase
     /// <param name="mail">The mail tab.</param>
     /// <param name="events">The events tab.</param>
     /// <param name="news">The news tab.</param>
+    /// <param name="files">The files tab.</param>
     /// <param name="chat">The chat tab.</param>
     /// <param name="settings">Makes the settings screen when the user opens it.</param>
     /// <param name="update">The update of the app and its server.</param>
-    public HomeViewModel(MailViewModel mail, EventsViewModel events, NewsViewModel news, ChatViewModel chat, Func<Action, SettingsViewModel> settings, UpdateViewModel update)
+    public HomeViewModel(MailViewModel mail, EventsViewModel events, NewsViewModel news, FilesViewModel files, ChatViewModel chat, Func<Action, SettingsViewModel> settings, UpdateViewModel update)
     {
         Mail = mail;
         Events = events;
         News = news;
+        Files = files;
         Chat = chat;
         Update = update;
         this.settings = settings;
         MailCommand = new RelayCommand(() => Select(HomeTab.Mail));
         EventsCommand = new RelayCommand(() => Select(HomeTab.Events));
         NewsCommand = new RelayCommand(() => Select(HomeTab.News));
+        FilesCommand = new RelayCommand(() => Select(HomeTab.Files));
         ChatCommand = new RelayCommand(() => Select(HomeTab.Chat));
         SettingsCommand = new RelayCommand(() => SettingsPage = settings(() => SettingsPage = null));
         FeedsCommand = new RelayCommand(() => (selected == HomeTab.Events ? Events.ManageFeedsCommand : News.ManageFeedsCommand).Execute(null));
         mail.PropertyChanged += (_, _) => RaiseChrome();
         events.PropertyChanged += (_, _) => RaiseChrome();
         news.PropertyChanged += (_, _) => RaiseChrome();
+        files.PropertyChanged += (_, _) => RaiseChrome();
         chat.PropertyChanged += (_, _) => RaiseChrome();
         update.PropertyChanged += (_, args) =>
         {
@@ -56,6 +60,7 @@ internal sealed class HomeViewModel : ViewModelBase
         HomeTab.Mail => "Mail",
         HomeTab.Events => "Events",
         HomeTab.News => "News",
+        HomeTab.Files => "Files",
         _ => "Chat",
     };
 
@@ -73,6 +78,11 @@ internal sealed class HomeViewModel : ViewModelBase
     /// Gets the news tab.
     /// </summary>
     public NewsViewModel News { get; }
+
+    /// <summary>
+    /// Gets the files tab.
+    /// </summary>
+    public FilesViewModel Files { get; }
 
     /// <summary>
     /// Gets the chat tab.
@@ -98,6 +108,11 @@ internal sealed class HomeViewModel : ViewModelBase
     /// Gets the command that shows the news tab.
     /// </summary>
     public ICommand NewsCommand { get; }
+
+    /// <summary>
+    /// Gets the command that selects the files tab.
+    /// </summary>
+    public ICommand FilesCommand { get; }
 
     /// <summary>
     /// Gets the command that shows the chat tab.
@@ -127,6 +142,7 @@ internal sealed class HomeViewModel : ViewModelBase
                 Raise(nameof(IsMailSelected));
                 Raise(nameof(IsEventsSelected));
                 Raise(nameof(IsNewsSelected));
+                Raise(nameof(IsFilesSelected));
                 Raise(nameof(IsChatSelected));
                 RaiseChrome();
             }
@@ -147,6 +163,11 @@ internal sealed class HomeViewModel : ViewModelBase
     /// Gets a value indicating whether the news tab shows.
     /// </summary>
     public bool IsNewsSelected => selected == HomeTab.News;
+
+    /// <summary>
+    /// Gets a value indicating whether the files tab is selected.
+    /// </summary>
+    public bool IsFilesSelected => selected == HomeTab.Files;
 
     /// <summary>
     /// Gets a value indicating whether the chat tab shows.
@@ -171,6 +192,7 @@ internal sealed class HomeViewModel : ViewModelBase
         HomeTab.Mail => Mail.IsList,
         HomeTab.Events => Events.IsRoot,
         HomeTab.News => News.IsRoot,
+        HomeTab.Files => Files.IsRoot,
         _ => true,
     };
 
@@ -182,6 +204,7 @@ internal sealed class HomeViewModel : ViewModelBase
         HomeTab.Mail => Mail.IsGenerating,
         HomeTab.Events => Events.IsGenerating,
         HomeTab.News => News.IsGenerating,
+        HomeTab.Files => false,
         _ => Chat.IsWorking,
     };
 
@@ -229,6 +252,7 @@ internal sealed class HomeViewModel : ViewModelBase
             HomeTab.Mail => Mail.GoBack(),
             HomeTab.Events => Events.GoBack(),
             HomeTab.News => News.GoBack(),
+            HomeTab.Files => Files.GoBack(),
             _ => false,
         };
     }
@@ -256,6 +280,9 @@ internal sealed class HomeViewModel : ViewModelBase
                 break;
             case HomeTab.News:
                 _ = News.Load();
+                break;
+            case HomeTab.Files:
+                _ = Files.Load();
                 break;
         }
     }

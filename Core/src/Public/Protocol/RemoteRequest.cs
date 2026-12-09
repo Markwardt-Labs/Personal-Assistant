@@ -74,4 +74,9 @@ public sealed record RemoteRequest
     /// Gets the new settings, for <see cref="RemoteCommand.SetSettings" />.
     /// </summary>
     public ServerSettingsUpdate? Settings { get; init; }
+
+    /// <summary>
+    /// Gets the path of the file relative to the User folder, for <see cref="RemoteCommand.ReadUserFile" />.
+    /// </summary>
+    public string? Path { get; init; }
 }

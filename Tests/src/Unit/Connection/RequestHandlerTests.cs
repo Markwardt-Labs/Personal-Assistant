@@ -12,6 +12,8 @@ public sealed class RequestHandlerTests
 
     private readonly Mock<IMailReader> mail = new();
 
+    private readonly Mock<IUserFileService> files = new();
+
     private readonly Mock<IPreferenceService> preferences = new();
 
     private readonly Mock<ISettingsManager> settings = new();
@@ -21,7 +23,7 @@ public sealed class RequestHandlerTests
     private readonly Mock<ILog> log = new();
 
     private RequestHandler Create()
-        => new(assistant.Object, digest.Object, agenda.Object, news.Object, mail.Object, preferences.Object, settings.Object, updater.Object, log.Object);
+        => new(assistant.Object, digest.Object, agenda.Object, news.Object, mail.Object, files.Object, preferences.Object, settings.Object, updater.Object, log.Object);
 
     [Fact]
     public async Task AnswersGetHistoryWithTheConversation()
@@ -113,6 +115,28 @@ public sealed class RequestHandlerTests
         RemoteResponse response = await Create().Handle(new() { Id = 2, Command = RemoteCommand.ReadMail }, CancellationToken.None);
 
         Assert.Equal("The Gmail connector is not connected.", response.Error);
+    }
+
+    [Fact]
+    public async Task ListsAndReadsTheFilesOfTheUserFolder()
+    {
+        UserFilesState state = new() { Files = [new() { Path = "a.md", Name = "a.md", Modified = DateTimeOffset.UnixEpoch }] };
+        UserFileContent content = new() { Path = "a.md", Text = "# A", IsText = true, Modified = DateTimeOffset.UnixEpoch };
+        files.Setup(item => item.List(It.IsAny<CancellationToken>())).ReturnsAsync(state);
+        files.Setup(item => item.Read("a.md", It.IsAny<CancellationToken>())).ReturnsAsync(content);
+
+        Assert.Same(state, (await Create().Handle(new() { Id = 1, Command = RemoteCommand.GetUserFiles }, CancellationToken.None)).UserFiles);
+        Assert.Same(content, (await Create().Handle(new() { Id = 2, Command = RemoteCommand.ReadUserFile, Path = "a.md" }, CancellationToken.None)).UserFile);
+    }
+
+    [Fact]
+    public async Task TellsWhyAFileCannotBeRead()
+    {
+        files.Setup(item => item.Read(It.IsAny<string?>(), It.IsAny<CancellationToken>())).ThrowsAsync(new RequestException("That file is not in the User folder."));
+
+        RemoteResponse response = await Create().Handle(new() { Id = 2, Command = RemoteCommand.ReadUserFile, Path = "../x" }, CancellationToken.None);
+
+        Assert.Equal("That file is not in the User folder.", response.Error);
     }
 
     [Fact]

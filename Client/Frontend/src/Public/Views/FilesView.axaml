@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Markwardt.PersonalAssistant.Client"
+             x:Class="Markwardt.PersonalAssistant.Client.FilesView"
+             x:CompileBindings="False">
+  <Grid>
+    <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsList}">
+      <Border Grid.Row="0" Classes="bar" IsVisible="{Binding ShowListBar}">
+        <Grid ColumnDefinitions="Auto,*">
+          <Button Grid.Column="0" Command="{Binding UpCommand}" Classes="icon" AutomationProperties.Name="Back">
+            <PathIcon Data="{StaticResource IconBack}" />
+          </Button>
+          <TextBlock Grid.Column="1" Text="{Binding FolderName}" Classes="barTitle" Margin="4,0" />
+        </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="1">
+        <StackPanel Margin="12,8">
+          <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Classes="error" Margin="0,0,0,6" />
+          <TextBlock Text="Nothing here yet. Ask the assistant in the chat to make a file." IsVisible="{Binding IsEmpty}" Classes="muted" />
+          <ItemsControl ItemsSource="{Binding Entries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="local:FileEntryViewModel">
+                <Border Classes="card">
+                  <Button Command="{Binding OpenCommand}" Classes="entry">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
+                      <PathIcon Grid.Column="0" Data="{StaticResource IconFolder}" IsVisible="{Binding IsFolder}" Width="22" Height="22" Foreground="{DynamicResource Accent}" Margin="0,0,10,0" />
+                      <PathIcon Grid.Column="0" Data="{StaticResource IconFile}" IsVisible="{Binding IsFile}" Width="22" Height="22" Foreground="{DynamicResource Muted}" Margin="0,0,10,0" />
+                      <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" Classes="entryTitle" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock Text="{Binding Detail}" Classes="meta" />
+                      </StackPanel>
+                      <PathIcon Grid.Column="2" Data="{StaticResource IconNext}" IsVisible="{Binding IsFolder}" Width="20" Height="20" Foreground="{DynamicResource Muted}" />
+                    </Grid>
+                  </Button>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Only the first files are listed." IsVisible="{Binding IsTruncated}" Classes="meta" Margin="0,4,0,0" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+    <ContentControl Content="{Binding Page}" IsVisible="{Binding HasPage}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+      <ContentControl.DataTemplates>
+        <DataTemplate DataType="local:FileViewModel">
+          <local:FilePageView />
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+  </Grid>
+</UserControl>

@@ -49,4 +49,14 @@ public sealed record RemoteResponse
     /// Gets the settings, for a successful <see cref="RemoteCommand.GetSettings" /> or <see cref="RemoteCommand.SetSettings" />.
     /// </summary>
     public ServerSettings? Settings { get; init; }
+
+    /// <summary>
+    /// Gets the files, for a successful <see cref="RemoteCommand.GetUserFiles" />.
+    /// </summary>
+    public UserFilesState? UserFiles { get; init; }
+
+    /// <summary>
+    /// Gets the file, for a successful <see cref="RemoteCommand.ReadUserFile" />.
+    /// </summary>
+    public UserFileContent? UserFile { get; init; }
 }

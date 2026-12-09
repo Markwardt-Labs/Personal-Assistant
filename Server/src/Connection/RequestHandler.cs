@@ -15,7 +15,7 @@ internal interface IRequestHandler
 }
 
 /// <inheritdoc />
-internal sealed class RequestHandler(IAssistantService assistant, IMailDigestService digest, IAgendaService agenda, INewsService news, IMailReader mail, IPreferenceService preferences, ISettingsManager settings, IServerUpdater updater, ILog log) : IRequestHandler
+internal sealed class RequestHandler(IAssistantService assistant, IMailDigestService digest, IAgendaService agenda, INewsService news, IMailReader mail, IUserFileService files, IPreferenceService preferences, ISettingsManager settings, IServerUpdater updater, ILog log) : IRequestHandler
 {
     /// <inheritdoc />
     public async Task<RemoteResponse> Handle(RemoteRequest request, CancellationToken cancellation = default)
@@ -55,6 +55,10 @@ internal sealed class RequestHandler(IAssistantService assistant, IMailDigestSer
                     return new() { Id = request.Id, Settings = await settings.Update(request.Settings ?? throw new RequestException("The settings are missing."), cancellation) };
                 case RemoteCommand.ReadMail:
                     return new() { Id = request.Id, Mail = await mail.Read(request.MessageId, cancellation) };
+                case RemoteCommand.GetUserFiles:
+                    return new() { Id = request.Id, UserFiles = await files.List(cancellation) };
+                case RemoteCommand.ReadUserFile:
+                    return new() { Id = request.Id, UserFile = await files.Read(request.Path, cancellation) };
                 case RemoteCommand.UpdateServer:
                     await updater.Update(cancellation);
                     return new() { Id = request.Id };

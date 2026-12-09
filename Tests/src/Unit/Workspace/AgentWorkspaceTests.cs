@@ -14,6 +14,7 @@ public sealed class AgentWorkspaceTests : IDisposable
 
         Assert.Equal(folder.Combine("Workspace"), workspace.Path);
         Assert.Equal(folder.Combine("Workspace/Preferences"), workspace.Preferences);
+        Assert.Equal(folder.Combine("Workspace/User"), workspace.User);
     }
 
     [Fact]
@@ -27,6 +28,17 @@ public sealed class AgentWorkspaceTests : IDisposable
         Assert.Contains("This folder is your memory about the user", readme);
         Assert.Contains("one file per area", readme);
         Assert.Contains("Reactions.md is written by the server", readme);
+    }
+
+    [Fact]
+    public async Task MakesTheUserFolderWithNothingInIt()
+    {
+        AgentWorkspace workspace = new(folder.Path);
+
+        await workspace.Prepare(CancellationToken.None);
+
+        Assert.True(Directory.Exists(folder.Combine("Workspace/User")));
+        Assert.Empty(Directory.GetFileSystemEntries(folder.Combine("Workspace/User")));
     }
 
     [Fact]

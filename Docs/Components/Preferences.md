@@ -8,7 +8,7 @@ What the assistant knows about the user is not a database: it is markdown files 
 
 ## Background instructions
 
-`Background` appends one paragraph to the instructions of every session: the workspace is its memory about the user, read the README and every file in `Preferences` before starting, and follow it. For the assistant and the folding session the paragraph also says to record lasting preferences into the right file, merge or split files to keep them organized, and never edit `Reactions.md`; for the searches it says to only read. Nothing in the instructions is stored text of preferences, so what the user or the agent edits in the files is what the next session sees, and the instructions stay short however much has been learned.
+`Background` appends one paragraph to the instructions of every session: the workspace, except its `User` folder (which holds only files the user asked for and is never memory), is its memory about the user, read the README and every file in `Preferences` before starting, and follow it. For the assistant and the folding session the paragraph also says to record lasting preferences into the right file, merge or split files to keep them organized, and never edit `Reactions.md`; for the searches it says to only read. Nothing in the instructions is stored text of preferences, so what the user or the agent edits in the files is what the next session sees, and the instructions stay short however much has been learned.
 
 ## Reactions
 

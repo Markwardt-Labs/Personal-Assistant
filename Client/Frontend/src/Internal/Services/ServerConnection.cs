@@ -155,6 +155,23 @@ internal interface IServerConnection : IAsyncDisposable
     Task<ServerSettings> SetSettings(ServerSettingsUpdate update, CancellationToken cancellation = default);
 
     /// <summary>
+    /// Lists the files and folders in the User folder of the workspace, whose changes arrive as events afterwards.
+    /// </summary>
+    /// <param name="cancellation">Cancels the wait.</param>
+    /// <returns>The files and folders.</returns>
+    /// <exception cref="RemoteException">The server refused or the connection was lost.</exception>
+    Task<UserFilesState> GetUserFiles(CancellationToken cancellation = default);
+
+    /// <summary>
+    /// Reads one file of the User folder.
+    /// </summary>
+    /// <param name="path">The path relative to the User folder.</param>
+    /// <param name="cancellation">Cancels the wait.</param>
+    /// <returns>The file.</returns>
+    /// <exception cref="RemoteException">The server refused, for example because the file is gone, or the connection was lost.</exception>
+    Task<UserFileContent> ReadUserFile(string path, CancellationToken cancellation = default);
+
+    /// <summary>
     /// Opens <see cref="IServerConnection" /> instances.
     /// </summary>
     public interface IFactory
@@ -274,6 +291,14 @@ internal sealed class ServerConnection(WebSocket socket, IMessageChannel channel
     /// <inheritdoc />
     public async Task<ServerSettings> SetSettings(ServerSettingsUpdate update, CancellationToken cancellation = default)
         => (await Call(new() { Id = 0, Command = RemoteCommand.SetSettings, Settings = update }, cancellation)).Settings ?? throw new RemoteException("The server sent no settings.");
+
+    /// <inheritdoc />
+    public async Task<UserFilesState> GetUserFiles(CancellationToken cancellation = default)
+        => (await Call(new() { Id = 0, Command = RemoteCommand.GetUserFiles }, cancellation)).UserFiles ?? throw new RemoteException("The server sent no files.");
+
+    /// <inheritdoc />
+    public async Task<UserFileContent> ReadUserFile(string path, CancellationToken cancellation = default)
+        => (await Call(new() { Id = 0, Command = RemoteCommand.ReadUserFile, Path = path }, cancellation)).UserFile ?? throw new RemoteException("The server sent no file.");
 
     /// <inheritdoc />
     public async Task<AgendaState> RemoveEventFeed(string id, CancellationToken cancellation = default)

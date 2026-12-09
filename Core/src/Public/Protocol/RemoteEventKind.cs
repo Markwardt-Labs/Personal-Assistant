@@ -34,4 +34,9 @@ public enum RemoteEventKind
     /// The settings changed.
     /// </summary>
     SettingsChanged,
+
+    /// <summary>
+    /// A file or folder was added, changed or removed in the User folder.
+    /// </summary>
+    UserFilesChanged,
 }

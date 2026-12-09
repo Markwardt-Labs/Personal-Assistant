@@ -14,7 +14,7 @@ public sealed class ViewTests(HeadlessFixture fixture)
         Window window = new() { Width = 420, Height = 800, Content = content };
         window.Show();
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        List<string> texts = [.. content.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Inlines is { Count: > 0 } ? string.Concat(block.Inlines.OfType<Avalonia.Controls.Documents.Run>().Select(run => run.Text)) : block.Text ?? string.Empty)];
+        List<string> texts = [.. content.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Inlines is { Count: > 0 } ? Flatten(block.Inlines) : block.Text ?? string.Empty)];
         List<string> buttons = [.. content.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible).Select(button => Avalonia.Automation.AutomationProperties.GetName(button) is { Length: > 0 } name ? name : button.Content as string ?? button.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text ?? string.Empty)];
         window.Close();
         return (texts, buttons);
@@ -115,11 +115,120 @@ public sealed class ViewTests(HeadlessFixture fixture)
         Mock<IAppInfo> info = new();
         info.SetupGet(item => item.Version).Returns("1.0.0");
         UpdateViewModel update = new(info.Object, null, null);
-        HomeViewModel home = new(new MailViewModel(connection.Object, culture), new EventsViewModel(connection.Object, launcher.Object, culture), new NewsViewModel(connection.Object, launcher.Object, culture), new ChatViewModel(connection.Object), back => new SettingsViewModel(connection.Object, update, () => { }, back), update);
+        HomeViewModel home = new(new MailViewModel(connection.Object, culture), new EventsViewModel(connection.Object, launcher.Object, culture), new NewsViewModel(connection.Object, launcher.Object, culture), new FilesViewModel(connection.Object, culture), new ChatViewModel(connection.Object), back => new SettingsViewModel(connection.Object, update, () => { }, back), update);
 
         (IReadOnlyList<string> texts, IReadOnlyList<string> buttons) = await fixture.Run(() => Render(new HomeView { DataContext = home }));
 
         Assert.Contains("Mail", texts);
-        Assert.Equal(["Settings", "Mail", "Events", "News", "Chat"], buttons);
+        Assert.Equal(["Settings", "Mail", "Events", "News", "Files", "Chat"], buttons);
+    }
+
+    private static string Flatten(Avalonia.Controls.Documents.InlineCollection inlines)
+        => string.Concat(inlines.Select(inline => inline switch
+        {
+            Avalonia.Controls.Documents.Run run => run.Text,
+            Avalonia.Controls.Documents.Span span => Flatten(span.Inlines),
+            Avalonia.Controls.Documents.LineBreak => "\n",
+            _ => string.Empty,
+        }));
+
+    private async Task<IReadOnlyList<string>> Blocks(string markdown)
+        => await fixture.Run(() =>
+        {
+            MarkdownView view = new() { Source = markdown };
+            Window window = new() { Width = 420, Height = 800, Content = view };
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            List<string> texts = [.. view.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Inlines is { Count: > 0 } ? Flatten(block.Inlines) : block.Text ?? string.Empty)];
+            window.Close();
+            return texts;
+        });
+
+    [Fact]
+    public async Task RendersMarkdownInsteadOfShowingItsSyntax()
+    {
+        IReadOnlyList<string> texts = await Blocks("# Shopping list\n\nBuy **milk**, _eggs_ and `salt`. See [the shop](https://example.com).\n\n- one\n- two\n  - nested\n\n1. first\n2. second\n\n- [x] done\n- [ ] open\n\n> quoted text\n\n```\ncode line\n```\n\n---\n\n~~gone~~");
+
+        Assert.Contains("Shopping list", texts);
+        Assert.Contains("Buy milk, eggs and salt. See the shop.", texts);
+        Assert.Contains("one", texts);
+        Assert.Contains("nested", texts);
+        Assert.Contains("first", texts);
+        Assert.Contains("1.", texts);
+        Assert.Contains("2.", texts);
+        Assert.Equal(3, texts.Count(text => text == "\u2022"));
+        Assert.Contains("\u2611 done", texts);
+        Assert.Contains("\u2610 open", texts);
+        Assert.Contains("quoted text", texts);
+        Assert.Contains("code line", texts);
+        Assert.Contains("gone", texts);
+        Assert.DoesNotContain(texts, text => text.Contains("**", StringComparison.Ordinal) || text.Contains("# ", StringComparison.Ordinal) || text.Contains("](", StringComparison.Ordinal) || text.Contains("```", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RendersATableWithItsHeaderAndCells()
+    {
+        IReadOnlyList<string> texts = await Blocks("| Item | Price |\n| --- | --- |\n| Milk | 2 |\n| Eggs | 3 |");
+
+        Assert.Equal(["Item", "Price", "Milk", "2", "Eggs", "3"], texts);
+    }
+
+    [Fact]
+    public async Task ShowsPlainWordsRawHtmlAndAnEmptyDocument()
+    {
+        Assert.Contains("plain words", await Blocks("plain words"));
+        Assert.Empty(await Blocks(string.Empty));
+        Assert.Contains(await Blocks("<div>\nraw html\n</div>"), text => text.Contains("raw html", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ShowsTheFilesTabWithFoldersAndFiles()
+    {
+        connection.Setup(item => item.GetUserFiles(It.IsAny<CancellationToken>())).ReturnsAsync(new UserFilesState { Files = [new() { Path = "Notes", Name = "Notes", IsFolder = true, Modified = DateTimeOffset.UnixEpoch }, new() { Path = "Todo.md", Name = "Todo.md", Size = 12, Modified = DateTimeOffset.UnixEpoch }] });
+        FilesViewModel files = new(connection.Object, culture);
+        await files.Load();
+
+        (IReadOnlyList<string> texts, _) = await fixture.Run(() => Render(new FilesView { DataContext = files }));
+
+        Assert.Contains("Notes", texts);
+        Assert.Contains("Todo.md", texts);
+        Assert.Contains("0 items", texts);
+        Assert.DoesNotContain("Nothing here yet. Ask the assistant in the chat to make a file.", texts);
+    }
+
+    [Fact]
+    public async Task ShowsAnEmptyFilesTabWithAHint()
+    {
+        connection.Setup(item => item.GetUserFiles(It.IsAny<CancellationToken>())).ReturnsAsync(new UserFilesState { Files = [] });
+        FilesViewModel files = new(connection.Object, culture);
+        await files.Load();
+
+        (IReadOnlyList<string> texts, _) = await fixture.Run(() => Render(new FilesView { DataContext = files }));
+
+        Assert.Contains("Nothing here yet. Ask the assistant in the chat to make a file.", texts);
+    }
+
+    [Fact]
+    public async Task ShowsAMarkdownFileRenderedAndATextFileAsItIs()
+    {
+        connection.Setup(item => item.GetUserFiles(It.IsAny<CancellationToken>())).ReturnsAsync(new UserFilesState { Files = [new() { Path = "Todo.md", Name = "Todo.md", Modified = DateTimeOffset.UnixEpoch }, new() { Path = "data.txt", Name = "data.txt", Modified = DateTimeOffset.UnixEpoch }] });
+        connection.Setup(item => item.ReadUserFile("Todo.md", It.IsAny<CancellationToken>())).ReturnsAsync(new UserFileContent { Path = "Todo.md", Text = "# Todo\n\n- **milk**", IsText = true, Modified = DateTimeOffset.UnixEpoch });
+        connection.Setup(item => item.ReadUserFile("data.txt", It.IsAny<CancellationToken>())).ReturnsAsync(new UserFileContent { Path = "data.txt", Text = "# raw **text**", IsText = true, Modified = DateTimeOffset.UnixEpoch });
+        FilesViewModel files = new(connection.Object, culture);
+        await files.Load();
+
+        files.Entries.Single(entry => entry.Name == "Todo.md").OpenCommand.Execute(null);
+        await new Eventually().Be(() => files.Page is { IsLoading: false });
+        (IReadOnlyList<string> markdown, IReadOnlyList<string> buttons) = await fixture.Run(() => Render(new FilesView { DataContext = files }));
+        files.GoBack();
+        files.Entries.Single(entry => entry.Name == "data.txt").OpenCommand.Execute(null);
+        await new Eventually().Be(() => files.Page is { IsLoading: false });
+        (IReadOnlyList<string> plain, _) = await fixture.Run(() => Render(new FilesView { DataContext = files }));
+
+        Assert.Contains("Todo", markdown);
+        Assert.Contains("milk", markdown);
+        Assert.DoesNotContain(markdown, text => text.Contains("**", StringComparison.Ordinal));
+        Assert.Contains("Back", buttons);
+        Assert.Contains("# raw **text**", plain);
     }
 }

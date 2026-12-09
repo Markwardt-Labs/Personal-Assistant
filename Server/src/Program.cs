@@ -41,6 +41,7 @@ internal static class Program
         IAgendaService? agenda = null;
         INewsService? news = null;
         IPreferenceService? preferences = null;
+        IUserFileService? userFiles = null;
         IReleaseFeed feed = new IReleaseFeed.Factory().Create();
         IExecutableInstaller installer = new ExecutableInstaller(feed, Environment.ProcessPath, OperatingSystem.IsWindows());
         installer.Clean();
@@ -66,10 +67,12 @@ internal static class Program
             agenda = new AgendaService(new CalendarAi(prompter, setups), new JsonFile<StoredCalendar>(Path.Combine(folder, "calendar-cache.json")), new EventSuggestionsAi(prompter, setups), new JsonFile<StoredSuggestions>(Path.Combine(folder, "agenda-suggestions.json")), new JsonFile<StoredFeeds>(Path.Combine(folder, "event-feeds.json")), preferences, schedule, events, log, time, settings);
             news = new NewsService(new NewsAi(prompter, setups), new JsonFile<StoredNews>(Path.Combine(folder, "news.json")), new JsonFile<StoredNewsFeeds>(Path.Combine(folder, "news-feeds.json")), preferences, schedule, events, log, time);
             assistant.CalendarEdited += agenda.RefreshCalendar;
+            userFiles = new UserFileService(workspace, events, log);
+            _ = userFiles.Start(cancellation.Token);
             digest.Start(cancellation.Token);
             agenda.Start(cancellation.Token);
             news.Start(cancellation.Token);
-            return new ConnectionServer(new Handshake(info), new IMessageChannel.Factory(), new CertificateProvider(), new RequestHandler(assistant, digest, agenda, news, new MailReader(prompter, setups), preferences, new SettingsManager(settings, events), updater, log), events, log);
+            return new ConnectionServer(new Handshake(info), new IMessageChannel.Factory(), new CertificateProvider(), new RequestHandler(assistant, digest, agenda, news, new MailReader(prompter, setups), userFiles, preferences, new SettingsManager(settings, events), updater, log), events, log);
         }
 
         IApplication application = new Application(info, new ConfigLoader(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalAssistant")), Create, Console.Out);
@@ -100,6 +103,8 @@ internal static class Program
             {
                 await preferences.Close();
             }
+
+            userFiles?.Close();
 
             if (assistant is not null)
             {

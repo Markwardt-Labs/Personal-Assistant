@@ -40,6 +40,9 @@
         <Panel IsVisible="{Binding IsNewsSelected}">
           <local:NewsView DataContext="{Binding News}" />
         </Panel>
+        <Panel IsVisible="{Binding IsFilesSelected}">
+          <local:FilesView DataContext="{Binding Files}" />
+        </Panel>
         <Panel IsVisible="{Binding IsChatSelected}">
           <local:ChatView DataContext="{Binding Chat}" />
         </Panel>
@@ -48,7 +51,7 @@
         </Panel>
       </Grid>
       <Border Grid.Row="3" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="*,*,*,*">
+        <Grid ColumnDefinitions="*,*,*,*,*">
           <Button Grid.Column="0" Command="{Binding MailCommand}" Classes="tab" Classes.on="{Binding IsMailSelected}">
             <StackPanel Spacing="2">
               <PathIcon Data="{StaticResource IconMail}" Width="22" Height="22" />
@@ -67,7 +70,13 @@
               <TextBlock Text="News" />
             </StackPanel>
           </Button>
-          <Button Grid.Column="3" Command="{Binding ChatCommand}" Classes="tab" Classes.on="{Binding IsChatSelected}">
+          <Button Grid.Column="3" Command="{Binding FilesCommand}" Classes="tab" Classes.on="{Binding IsFilesSelected}">
+            <StackPanel Spacing="2">
+              <PathIcon Data="{StaticResource IconFolder}" Width="22" Height="22" />
+              <TextBlock Text="Files" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="4" Command="{Binding ChatCommand}" Classes="tab" Classes.on="{Binding IsChatSelected}">
             <StackPanel Spacing="2">
               <PathIcon Data="{StaticResource IconChat}" Width="22" Height="22" />
               <TextBlock Text="Chat" />

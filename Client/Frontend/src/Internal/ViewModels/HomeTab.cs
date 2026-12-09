@@ -21,6 +21,11 @@ internal enum HomeTab
     News,
 
     /// <summary>
+    /// The files in the User folder of the workspace, the ones the assistant made because the user asked.
+    /// </summary>
+    Files,
+
+    /// <summary>
     /// The conversation with the assistant, where the user gives direct instructions.
     /// </summary>
     Chat,
