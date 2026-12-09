@@ -43,11 +43,6 @@ internal sealed class NewsItemViewModel
     public string Title => Item.Title;
 
     /// <summary>
-    /// Gets the sentences that say what happened.
-    /// </summary>
-    public string Summary => Item.Summary;
-
-    /// <summary>
     /// Gets the publisher and the date, as text.
     /// </summary>
     public string Meta { get; }

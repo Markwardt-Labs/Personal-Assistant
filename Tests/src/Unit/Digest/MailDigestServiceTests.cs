@@ -33,7 +33,7 @@ public sealed class MailDigestServiceTests : IAsyncDisposable
         => new() { Id = id, From = "a@example.com", Subject = $"Subject {id}", Received = now.AddHours(-hoursAgo), Preview = $"Preview {id}" };
 
     private MailTopicDraft Draft(string title, MailImportance importance, params string[] ids)
-        => new() { Title = title, Summary = $"About {title}.", Importance = importance, MessageIds = ids };
+        => new() { Title = title, Importance = importance, MessageIds = ids };
 
     private long Epoch(string query, string word)
         => long.Parse(Regex.Match(query, $@"{word}:(\d+)").Groups[1].Value);
@@ -148,16 +148,15 @@ public sealed class MailDigestServiceTests : IAsyncDisposable
         MailTopic other = state.Digest!.Topics.Last();
         Assert.Equal(("Other mail", MailImportance.Low), (other.Title, other.Importance));
         Assert.Equal(["b", "c"], other.Messages.Select(message => message.Id).Order());
-        Assert.Contains("2 messages", other.Summary);
     }
 
     [Fact]
-    public async Task FallsBackToTheSubjectAndPreviewForABlankTitleAndSummary()
+    public async Task FallsBackToTheSubjectForABlankTitle()
     {
-        MailDigestState state = await Generate([Message("a")], [new MailTopicDraft { Title = " ", Summary = "", Importance = MailImportance.Normal, MessageIds = ["a"] }]);
+        MailDigestState state = await Generate([Message("a")], [new MailTopicDraft { Title = " ", Importance = MailImportance.Normal, MessageIds = ["a"] }]);
 
         MailTopic topic = Assert.Single(state.Digest!.Topics);
-        Assert.Equal(("Subject a", "Preview a"), (topic.Title, topic.Summary));
+        Assert.Equal("Subject a", topic.Title);
     }
 
     [Fact]

@@ -11,14 +11,9 @@ public sealed record MailTopic
     public required string Id { get; init; }
 
     /// <summary>
-    /// Gets a short title of what the topic is about.
+    /// Gets what the topic tells the user, as one short headline; there is no longer text under it.
     /// </summary>
     public required string Title { get; init; }
-
-    /// <summary>
-    /// Gets one or two sentences that say what the messages of the topic tell the user.
-    /// </summary>
-    public required string Summary { get; init; }
 
     /// <summary>
     /// Gets how much the topic matters.

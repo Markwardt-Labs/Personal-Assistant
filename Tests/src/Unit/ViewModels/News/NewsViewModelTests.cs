@@ -12,7 +12,7 @@ public sealed class NewsViewModelTests
         => new(connection.Object, launcher.Object, CultureInfo.GetCultureInfo("en-US"));
 
     private NewsItem Item(string id, string feedId, string title)
-        => new() { Id = id, FeedId = feedId, Title = title, Summary = $"{title} happened.", Source = "Wire", Published = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero), Url = $"https://example.com/{id}" };
+        => new() { Id = id, FeedId = feedId, Title = title, Source = "Wire", Published = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero), Url = $"https://example.com/{id}" };
 
     private NewsState State(IReadOnlyList<NewsFeed>? feeds = null, IReadOnlyList<NewsItem>? items = null, bool generating = false, string? error = null)
         => new() { Feeds = feeds ?? [new() { Id = "f1", Name = "Tech", Description = "chips" }, new() { Id = "f2", Name = "World", Description = "politics" }], Items = items ?? [], Generating = generating, Error = error, Generated = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero) };

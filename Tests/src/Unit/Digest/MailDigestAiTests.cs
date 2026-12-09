@@ -82,7 +82,7 @@ public sealed class MailDigestAiTests
     [Fact]
     public async Task ReadsTheTopicsOfTheStructuredAnswer()
     {
-        prompter.OnCreate = session => session.Reply(new MailDigestResult { Topics = [new() { Title = "Store ads", Summary = "One sale.", Importance = MailImportance.Junk, MessageIds = ["m1"] }] });
+        prompter.OnCreate = session => session.Reply(new MailDigestResult { Topics = [new() { Title = "Store ads", Importance = MailImportance.Junk, MessageIds = ["m1"] }] });
 
         IReadOnlyList<MailTopicDraft> topics = await Group();
 

@@ -12,7 +12,7 @@ public sealed class NewsAiTests
     [Fact]
     public async Task ReadsTheEntriesOfTheStructuredAnswerWithTheirFeedAndAddress()
     {
-        prompter.OnCreate = session => session.Reply(new NewsResult { Items = [new() { FeedId = "f1", Title = "New chip", Summary = "It is faster.", Url = "https://example.com/chip", Source = "Wire" }] });
+        prompter.OnCreate = session => session.Reply(new NewsResult { Items = [new() { FeedId = "f1", Title = "New chip", Url = "https://example.com/chip", Source = "Wire" }] });
 
         IReadOnlyList<NewsItemDraft> items = await Search();
 

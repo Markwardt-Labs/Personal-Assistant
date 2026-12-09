@@ -12,7 +12,7 @@ public sealed class MailViewModelTests
         => new(connection.Object, culture);
 
     private MailTopic Topic(string title, MailImportance importance, params string[] ids)
-        => new() { Id = title, Title = title, Summary = $"About {title}.", Importance = importance, Messages = [.. ids.Select((id, index) => new MailSummary { Id = id, From = "Anna <anna@example.com>", Subject = $"Subject {id}", Received = DateTimeOffset.UnixEpoch.AddHours(index), Preview = $"Preview {id}", IsUnread = id == "u" })] };
+        => new() { Id = title, Title = title, Importance = importance, Messages = [.. ids.Select((id, index) => new MailSummary { Id = id, From = "Anna <anna@example.com>", Subject = $"Subject {id}", Received = DateTimeOffset.UnixEpoch.AddHours(index), Preview = $"Preview {id}", IsUnread = id == "u" })] };
 
     private MailDigestState State(params MailTopic[] topics)
         => new() { Generating = false, Digest = new() { Generated = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero), Topics = topics } };

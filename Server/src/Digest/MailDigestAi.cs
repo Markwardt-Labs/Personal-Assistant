@@ -48,7 +48,7 @@ internal sealed class MailDigestAi(IPrompter prompter, IAiSetups setups) : IMail
 
         - One topic per subject, never one per email. Emails about the same thing (a conversation, a project, an order, a bill, a trip) are one topic, and bulk mail from the same sender or campaign is one topic: three advertisements from one store are a single topic.
         - Every email id must be in exactly one topic. Use only ids that were given, spelled exactly as given.
-        - title: at most eight words naming the topic. summary: one or two plain sentences that tell the user what they need to know without opening anything; for bulk mail say how many emails there are and what they offer.
+        - title is the whole entry: one plain line of at most 12 words that tells the user what they need to know without opening anything, not just a label ("Dentist moved your appointment to Thursday 3 pm", not "Dentist"). For bulk mail say what it offers and from whom ("Three Acme sale emails: 40% off shoes"). There is nothing under it, so it must stand alone.
         - importance:
           Critical = needs the user soon (a deadline, a security alert, money owed or at risk, someone waiting for an answer, a time-sensitive appointment).
           High = worth reading today (messages from real people, work, deliveries, appointments, bills).

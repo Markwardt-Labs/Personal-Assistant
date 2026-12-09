@@ -56,11 +56,6 @@ internal sealed class MailTopicViewModel
     public string Title => Topic.Title;
 
     /// <summary>
-    /// Gets the sentences that say what the messages tell the user.
-    /// </summary>
-    public string Summary => Topic.Summary;
-
-    /// <summary>
     /// Gets how many messages the topic stands for.
     /// </summary>
     public string CountText { get; }

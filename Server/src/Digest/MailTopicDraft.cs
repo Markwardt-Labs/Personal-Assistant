@@ -11,11 +11,6 @@ internal sealed record MailTopicDraft
     public required string Title { get; init; }
 
     /// <summary>
-    /// Gets one or two plain sentences that say what the messages of the topic tell the user; for bulk mail it says how many messages there are and what they offer.
-    /// </summary>
-    public required string Summary { get; init; }
-
-    /// <summary>
     /// Gets how much the topic matters to the user.
     /// </summary>
     public required MailImportance Importance { get; init; }

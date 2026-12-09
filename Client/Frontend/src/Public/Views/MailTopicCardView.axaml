@@ -14,7 +14,6 @@
             </Grid>
             <TextBlock Grid.Column="1" Text="{Binding ImportanceLabel}" IsVisible="{Binding HasImportanceLabel}" Classes.high="{Binding !IsCritical}" Classes.critical="{Binding IsCritical}" FontSize="12" Margin="8,2,0,0" />
           </Grid>
-          <TextBlock Text="{Binding Summary}" Classes="body" MaxLines="3" TextTrimming="CharacterEllipsis" />
           <TextBlock Classes="meta">
             <Run Text="{Binding CountText}" /><Run Text=" - " /><Run Text="{Binding LatestText}" />
           </TextBlock>

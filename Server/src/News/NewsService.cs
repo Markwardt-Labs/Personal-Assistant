@@ -295,12 +295,12 @@ internal sealed class NewsService(INewsAi ai, IJsonFile<StoredNews> store, IJson
         foreach (IGrouping<string, NewsItemDraft> group in drafts.Where(draft => searched.Any(feed => feed.Id == draft.FeedId)).GroupBy(draft => draft.FeedId))
         {
             foreach (NewsItemDraft draft in group
-                .Where(draft => !string.IsNullOrWhiteSpace(draft.Title) && !string.IsNullOrWhiteSpace(draft.Summary) && Uri.TryCreate(draft.Url, UriKind.Absolute, out Uri? url) && url.Scheme is "http" or "https")
+                .Where(draft => !string.IsNullOrWhiteSpace(draft.Title) && Uri.TryCreate(draft.Url, UriKind.Absolute, out Uri? url) && url.Scheme is "http" or "https")
                 .Where(draft => urls.Add(draft.Url))
                 .OrderByDescending(draft => draft.Published ?? DateTimeOffset.MinValue)
                 .Take(perFeed))
             {
-                items.Add(new() { Id = string.Empty, FeedId = draft.FeedId, Title = draft.Title.Trim(), Summary = draft.Summary.Trim(), Source = string.IsNullOrWhiteSpace(draft.Source) ? null : draft.Source.Trim(), Url = draft.Url, Published = draft.Published });
+                items.Add(new() { Id = string.Empty, FeedId = draft.FeedId, Title = draft.Title.Trim(), Source = string.IsNullOrWhiteSpace(draft.Source) ? null : draft.Source.Trim(), Url = draft.Url, Published = draft.Published });
             }
         }
 

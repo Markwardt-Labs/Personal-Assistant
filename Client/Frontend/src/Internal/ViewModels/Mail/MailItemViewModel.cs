@@ -35,11 +35,6 @@ internal sealed class MailItemViewModel
     public string Subject { get; }
 
     /// <summary>
-    /// Gets the start of the text.
-    /// </summary>
-    public string Preview => Message.Preview;
-
-    /// <summary>
     /// Gets when the message was received, in the local time zone.
     /// </summary>
     public string TimeText { get; }

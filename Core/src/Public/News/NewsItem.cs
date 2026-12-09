@@ -16,14 +16,9 @@ public sealed record NewsItem
     public required string FeedId { get; init; }
 
     /// <summary>
-    /// Gets the headline.
+    /// Gets the headline, in the AI's own words, which says what happened; there is no longer text under it.
     /// </summary>
     public required string Title { get; init; }
-
-    /// <summary>
-    /// Gets one or two sentences that say what happened.
-    /// </summary>
-    public required string Summary { get; init; }
 
     /// <summary>
     /// Gets the name of the publisher, or <see langword="null" /> when it is not known.

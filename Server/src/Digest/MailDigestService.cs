@@ -270,7 +270,7 @@ internal sealed class MailDigestService(IMailDigestAi ai, IJsonFile<MailDigest> 
 
             if (own.Count > 0 && Enum.IsDefined(draft.Importance))
             {
-                topics.Add((new() { Id = string.Empty, Title = Text(draft.Title, own[0].Subject), Summary = Text(draft.Summary, own[0].Preview), Importance = draft.Importance, Messages = own }, own[0].Received));
+                topics.Add((new() { Id = string.Empty, Title = Text(draft.Title, own[0].Subject), Importance = draft.Importance, Messages = own }, own[0].Received));
             }
             else
             {
@@ -285,7 +285,7 @@ internal sealed class MailDigestService(IMailDigestAi ai, IJsonFile<MailDigest> 
 
         if (left.Count > 0)
         {
-            topics.Add((new() { Id = string.Empty, Title = "Other mail", Summary = $"{left.Count} {(left.Count == 1 ? "message" : "messages")} that did not fit another topic.", Importance = MailImportance.Low, Messages = left }, left[0].Received));
+            topics.Add((new() { Id = string.Empty, Title = "Other mail", Importance = MailImportance.Low, Messages = left }, left[0].Received));
         }
 
         return [.. topics.OrderBy(entry => entry.Topic.Importance).ThenByDescending(entry => entry.Latest).Select((entry, index) => entry.Topic with { Id = $"t{index + 1}" })];

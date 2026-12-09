@@ -16,11 +16,6 @@ internal sealed record NewsItemDraft
     public required string Title { get; init; }
 
     /// <summary>
-    /// Gets one or two sentences that say what happened, in the AI's own words.
-    /// </summary>
-    public required string Summary { get; init; }
-
-    /// <summary>
     /// Gets the name of the publisher, or <see langword="null" />.
     /// </summary>
     public string? Source { get; init; }

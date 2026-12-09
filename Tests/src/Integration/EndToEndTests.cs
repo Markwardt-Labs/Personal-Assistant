@@ -171,7 +171,7 @@ public sealed class EndToEndTests : IAsyncLifetime
     [Fact]
     public async Task CarriesTheMailDigestAndAMessageToTheClient()
     {
-        MailDigestState state = new() { Generating = false, Digest = new() { Generated = DateTimeOffset.UnixEpoch, Topics = [new() { Id = "t1", Title = "Dentist", Summary = "Appointment moved.", Importance = MailImportance.High, Reaction = ReactionKind.Like, Messages = [new() { Id = "m1", From = "a@example.com", Subject = "Moved", Received = DateTimeOffset.UnixEpoch, Preview = "To 3 pm" }] }] } };
+        MailDigestState state = new() { Generating = false, Digest = new() { Generated = DateTimeOffset.UnixEpoch, Topics = [new() { Id = "t1", Title = "Dentist", Importance = MailImportance.High, Reaction = ReactionKind.Like, Messages = [new() { Id = "m1", From = "a@example.com", Subject = "Moved", Received = DateTimeOffset.UnixEpoch, Preview = "To 3 pm" }] }] } };
         digest.Setup(item => item.Get(true, It.IsAny<CancellationToken>())).ReturnsAsync(state);
         mail.Setup(item => item.Read("m1", It.IsAny<CancellationToken>())).ReturnsAsync(new MailMessage { Id = "m1", From = "a@example.com", To = "me@example.com", Subject = "Moved", Received = DateTimeOffset.UnixEpoch, Body = "See you at 3 pm." });
         await using IServerConnection connection = await Open();
@@ -206,7 +206,7 @@ public sealed class EndToEndTests : IAsyncLifetime
     [Fact]
     public async Task CarriesTheNewsAndTheNewsFeedsToTheClient()
     {
-        NewsState state = new() { Generating = false, Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }], Items = [new() { Id = "n1", FeedId = "f1", Title = "New chip", Summary = "Faster.", Url = "https://example.com/chip" }] };
+        NewsState state = new() { Generating = false, Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }], Items = [new() { Id = "n1", FeedId = "f1", Title = "New chip", Url = "https://example.com/chip" }] };
         news.Setup(item => item.Get(false, It.IsAny<CancellationToken>())).ReturnsAsync(state);
         news.Setup(item => item.AddFeed("Sport", "football", It.IsAny<CancellationToken>())).ReturnsAsync(state);
         news.Setup(item => item.RemoveFeed("f1", It.IsAny<CancellationToken>())).ReturnsAsync(state);

@@ -40,7 +40,7 @@ public sealed class NewsServiceTests : IAsyncDisposable
     }
 
     private NewsItemDraft Draft(string feedId, string title, string url, int hoursAgo = 1)
-        => new() { FeedId = feedId, Title = title, Summary = $"{title} happened.", Url = url, Source = "Wire", Published = now.AddHours(-hoursAgo) };
+        => new() { FeedId = feedId, Title = title, Url = url, Source = "Wire", Published = now.AddHours(-hoursAgo) };
 
     private void Searches(Func<IReadOnlyList<NewsFeed>, IReadOnlyList<NewsItemDraft>> answer)
         => ai.Setup(item => item.Search(It.IsAny<IReadOnlyList<NewsFeed>>(), It.IsAny<DateTimeOffset>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns((IReadOnlyList<NewsFeed> feeds, DateTimeOffset _, string _, CancellationToken _) => Task.FromResult(answer(feeds)));
@@ -89,7 +89,7 @@ public sealed class NewsServiceTests : IAsyncDisposable
     public async Task AddingAFeedSearchesOnlyForThatFeedAndKeepsTheEntriesOfTheOthers()
     {
         feedStore.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNewsFeeds { Feeds = [new() { Id = "old", Name = "Tech", Description = "chips" }] });
-        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now.AddHours(-3), Items = [new() { Id = "n1", FeedId = "old", Title = "Kept", Summary = "s", Url = "https://example.com/kept" }] });
+        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now.AddHours(-3), Items = [new() { Id = "n1", FeedId = "old", Title = "Kept", Url = "https://example.com/kept" }] });
         IReadOnlyList<NewsFeed>? searched = null;
         Searches(feeds =>
         {
@@ -124,7 +124,7 @@ public sealed class NewsServiceTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task OnlyKeepsEntriesOfAFeedWithAnAddressASummaryAndNoRepeatedAddress()
+    public async Task OnlyKeepsEntriesOfAFeedWithAnAddressATitleAndNoRepeatedAddress()
     {
         feedStore.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNewsFeeds { Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }] });
         Searches(_ =>
@@ -133,7 +133,7 @@ public sealed class NewsServiceTests : IAsyncDisposable
             Draft("nope", "Not a feed", "https://example.com/x"),
             Draft("f1", "Bad address", "javascript:alert(1)"),
             Draft("f1", "Same address", "https://example.com/good"),
-            new NewsItemDraft { FeedId = "f1", Title = "No summary", Summary = " ", Url = "https://example.com/n" },
+            new NewsItemDraft { FeedId = "f1", Title = " ", Url = "https://example.com/n" },
         ]);
         using IEventSubscription subscription = events.Subscribe();
 
@@ -180,7 +180,7 @@ public sealed class NewsServiceTests : IAsyncDisposable
     public async Task ReportsASearchThatFailedAndKeepsTheEntriesOfBefore()
     {
         feedStore.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNewsFeeds { Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }] });
-        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now.AddDays(-1), Items = [new() { Id = "n1", FeedId = "f1", Title = "Old", Summary = "s", Url = "https://example.com/old" }] });
+        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now.AddDays(-1), Items = [new() { Id = "n1", FeedId = "f1", Title = "Old", Url = "https://example.com/old" }] });
         ai.Setup(item => item.Search(It.IsAny<IReadOnlyList<NewsFeed>>(), It.IsAny<DateTimeOffset>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The AI could not search the news: offline."));
         using IEventSubscription subscription = events.Subscribe();
 
@@ -195,7 +195,7 @@ public sealed class NewsServiceTests : IAsyncDisposable
     public async Task RemovingAFeedDropsItsEntriesAtOnceAndRefusesAnUnknownFeed()
     {
         feedStore.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNewsFeeds { Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }, new() { Id = "f2", Name = "World", Description = "politics" }] });
-        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now, Items = [new() { Id = "n1", FeedId = "f1", Title = "Tech", Summary = "s", Url = "https://example.com/t" }, new() { Id = "n2", FeedId = "f2", Title = "World", Summary = "s", Url = "https://example.com/w" }] });
+        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now, Items = [new() { Id = "n1", FeedId = "f1", Title = "Tech", Url = "https://example.com/t" }, new() { Id = "n2", FeedId = "f2", Title = "World", Url = "https://example.com/w" }] });
         NewsService created = Create();
 
         NewsState state = await created.RemoveFeed("f1", CancellationToken.None);
@@ -208,7 +208,7 @@ public sealed class NewsServiceTests : IAsyncDisposable
     public async Task MarksTheReactionOfTheUserOnEntries()
     {
         feedStore.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNewsFeeds { Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }] });
-        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now, Items = [new() { Id = "n1", FeedId = "f1", Title = "Chip", Summary = "s", Url = "https://example.com/t" }] });
+        store.Setup(item => item.Load(It.IsAny<CancellationToken>())).ReturnsAsync(new StoredNews { Generated = now, Items = [new() { Id = "n1", FeedId = "f1", Title = "Chip", Url = "https://example.com/t" }] });
         preferences.Setup(item => item.Of(ReactionTarget.News, "https://example.com/t")).Returns(ReactionKind.Like);
 
         NewsState state = await Create().Get(false, CancellationToken.None);

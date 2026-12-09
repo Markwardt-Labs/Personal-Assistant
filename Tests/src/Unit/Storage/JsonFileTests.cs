@@ -10,7 +10,7 @@ public sealed class JsonFileTests : IDisposable
     [Fact]
     public async Task KeepsAValueAcrossRestartsWithEnumsAsNames()
     {
-        MailDigest digest = new() { Generated = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero), Topics = [new() { Id = "t1", Title = "Tax", Summary = "Due.", Importance = MailImportance.Critical, Messages = [] }] };
+        MailDigest digest = new() { Generated = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero), Topics = [new() { Id = "t1", Title = "Tax", Importance = MailImportance.Critical, Messages = [] }] };
         await new JsonFile<MailDigest>(folder.Combine("digest.json")).Save(digest, CancellationToken.None);
 
         MailDigest? loaded = await new JsonFile<MailDigest>(folder.Combine("digest.json")).Load(CancellationToken.None);
@@ -18,6 +18,16 @@ public sealed class JsonFileTests : IDisposable
         Assert.Equal(MailImportance.Critical, loaded!.Topics.Single().Importance);
         Assert.Contains("\"critical\"", (await File.ReadAllTextAsync(folder.Combine("digest.json"))).ToLowerInvariant());
         Assert.False(File.Exists(folder.Combine("digest.json.tmp")));
+    }
+
+    [Fact]
+    public async Task ReadsADigestThatAnEarlierVersionSavedWithSummaries()
+    {
+        await File.WriteAllTextAsync(folder.Combine("digest.json"), """{ "generated": "2026-11-16T12:00:00+00:00", "topics": [ { "id": "t1", "title": "Tax", "summary": "Due soon.", "importance": "critical", "messages": [] } ] }""");
+
+        MailDigest? loaded = await new JsonFile<MailDigest>(folder.Combine("digest.json")).Load(CancellationToken.None);
+
+        Assert.Equal("Tax", loaded!.Topics.Single().Title);
     }
 
     [Fact]

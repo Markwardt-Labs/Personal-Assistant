@@ -21,7 +21,7 @@ public sealed class ViewTests(HeadlessFixture fixture)
     }
 
     private MailTopic Topic(string id, string title, MailImportance importance, params string[] subjects)
-        => new() { Id = id, Title = title, Summary = $"Summary of {title}.", Importance = importance, Messages = [.. subjects.Select((subject, index) => new MailSummary { Id = $"{id}-{index}", From = "Anna <anna@example.com>", Subject = subject, Received = DateTimeOffset.UnixEpoch.AddDays(index), Preview = "Preview" })] };
+        => new() { Id = id, Title = title, Importance = importance, Messages = [.. subjects.Select((subject, index) => new MailSummary { Id = $"{id}-{index}", From = "Anna <anna@example.com>", Subject = subject, Received = DateTimeOffset.UnixEpoch.AddDays(index), Preview = "Preview" })] };
 
     [Fact]
     public async Task ShowsTheConnectScreen()
@@ -74,6 +74,7 @@ public sealed class ViewTests(HeadlessFixture fixture)
         (IReadOnlyList<string> expanded, _) = await fixture.Run(() => Render(new MailView { DataContext = mail }));
 
         Assert.Contains("Tax deadline", collapsed);
+        Assert.DoesNotContain(collapsed, text => text.Contains("Preview", StringComparison.Ordinal));
         Assert.Contains("Critical", collapsed);
         Assert.DoesNotContain("Store promotions", collapsed);
         Assert.Contains(collapsed, text => text.StartsWith("Spam, ads and unimportant (1)", StringComparison.Ordinal));
@@ -98,7 +99,7 @@ public sealed class ViewTests(HeadlessFixture fixture)
     public async Task ShowsTheNewsTabWithTheEntriesUnderTheirFeeds()
     {
         NewsViewModel news = new(connection.Object, launcher.Object, culture);
-        connection.Raise(item => item.EventReceived += null, new RemoteEvent { Kind = RemoteEventKind.NewsChanged, News = new() { Generating = false, Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }, new() { Id = "f2", Name = "Sport", Description = "football" }], Items = [new() { Id = "n1", FeedId = "f1", Title = "New chip", Summary = "It is faster.", Source = "Wire", Url = "https://example.com/chip" }] } });
+        connection.Raise(item => item.EventReceived += null, new RemoteEvent { Kind = RemoteEventKind.NewsChanged, News = new() { Generating = false, Feeds = [new() { Id = "f1", Name = "Tech", Description = "chips" }, new() { Id = "f2", Name = "Sport", Description = "football" }], Items = [new() { Id = "n1", FeedId = "f1", Title = "New chip", Source = "Wire", Url = "https://example.com/chip" }] } });
 
         (IReadOnlyList<string> texts, _) = await fixture.Run(() => Render(new NewsView { DataContext = news }));
 
